@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Walentynka</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+    min-height:100vh;
+    font-family:'Montserrat',sans-serif;
+    background:linear-gradient(135deg,#fff6f6,#fbeaea);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+}
+.container{
+    text-align:center;
+    padding:20px;
+    z-index:2;
+}
+h1{
+    font-size:1.3rem;
+    margin-bottom:20px;
+    color:#7a4a4a;
+}
+.countdown{
+    display:flex;
+    gap:12px;
+    justify-content:center;
+    margin-bottom:25px;
+    animation:pulse 2s infinite;
+}
+.time{
+    background:#fff;
+    padding:15px 12px;
+    border-radius:12px;
+    min-width:70px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.05);
+}
+.time span{
+    display:block;
+    font-size:1.6rem;
+    font-weight:600;
+    color:#5a2d2d;
+}
+.time small{
+    font-size:0.65rem;
+    color:#a07575;
+}
+button{
+    padding:12px 28px;
+    border:none;
+    border-radius:30px;
+    background:#e7bcbc;
+    color:#fff;
+    font-size:1rem;
+    cursor:not-allowed;
+    opacity:0.6;
+    transition:.3s;
+}
+button.active{
+    cursor:pointer;
+    opacity:1;
+    background:#d38f8f;
+}
+button.active:hover{transform:scale(1.05)}
+
+.overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,0.5);
+    display:none;
+    justify-content:center;
+    align-items:center;
+    z-index:10;
+}
+.overlay.active{display:flex}
+
+.envelope{
+    position:relative;
+    width:400px;
+    height:360px;
+    background:#f3d6d6;
+    border-radius:12px;
+    overflow:hidden;
+    cursor:pointer;
+}
+
+.flap{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:#e7bcbc;
+    clip-path:polygon(0 0,100% 0,50% 60%);
+    transform-origin:top;
+    transition:transform 1s ease;
+    z-index:3;
+}
+
+.envelope.open .flap{
+    transform:rotateX(180deg);
+}
+
+.paper-wrapper{
+    position:absolute;
+    bottom:0;
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:flex-end;
+}
+
+.letter{
+    width:90%;
+    transform:translateY(100%);
+    transition:transform 1.2s ease;
+}
+
+.envelope.open .letter{
+    transform:translateY(-10%);
+}
+
+
+.letter-wrapper{
+    animation:openEnvelope 1s forwards;
+}
+.letter{
+    background:#fffdf8;
+    padding:30px;
+    max-width:420px;
+    border-radius:12px;
+    font-family:'Playfair Display',serif;
+    color:#4b2b2b;
+    box-shadow:0 20px 40px rgba(0,0,0,0.2);
+    line-height:1.6;
+    white-space:pre-line;
+    font-size:1rem;
+}
+
+@keyframes pulse{
+    0%,100%{transform:scale(1)}
+    50%{transform:scale(1.03)}
+}
+@keyframes openEnvelope{
+    from{transform:scale(0.8);opacity:0}
+    to{transform:scale(1);opacity:1}
+}
+
+@media(max-width:500px){
+    .time{min-width:60px;padding:12px}
+    .time span{font-size:1.4rem}
+    .letter{font-size:0.95rem}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Do naszego spotkania zostało…</h1>
+
+    <div class="countdown">
+        <div class="time"><span id="d">0</span><small>Dni</small></div>
+        <div class="time"><span id="h">0</span><small>Godz</small></div>
+        <div class="time"><span id="m">0</span><small>Min</small></div>
+        <div class="time"><span id="s">0</span><small>Sek</small></div>
+    </div>
+
+    <button id="openBtn">Otwórz wiadomość</button>
+</div>
+
+<div class="overlay" id="overlay">
+    <div class="envelope" id="envelope">
+        <div class="flap"></div>
+        <div class="paper-wrapper">
+            <div class="letter" id="letter"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const eventDate = new Date("2026-02-14T12:00:00").getTime();
+
+const d=document.getElementById("d"),
+h=document.getElementById("h"),
+m=document.getElementById("m"),
+s=document.getElementById("s"),
+btn=document.getElementById("openBtn"),
+overlay=document.getElementById("overlay"),
+letterEl=document.getElementById("letter");
+
+const letterText=`Drogie Labubu 💎,
+wystarczy spojrzeć na Twoje oczy,  
+żeby cały dzień stał się uroczy.  
+Zaglądając w głąb twojego serca,  
+człowiek dostaje rumieńca.  
+
+Twoje włosy są jak jedwabiste futerko,  
+a uśmiech masz jak źródełko,  
+z którego płynie myśl,  
+że dobrze z Tobą być.
+`;
+
+let typingIndex=0;
+
+function updateCountdown(){
+    const now=new Date().getTime();
+    const diff=eventDate-now;
+
+    if(diff<=0){
+        d.textContent=h.textContent=m.textContent=s.textContent=0;
+        btn.classList.add("active");
+        btn.disabled=false;
+        btn.style.cursor="pointer";
+        return;
+    }
+
+    const days=Math.floor(diff/(1000*60*60*24));
+    const hours=Math.floor((diff%(1000*60*60*24))/(1000*60*60));
+    const minutes=Math.floor((diff%(1000*60*60))/(1000*60));
+    const seconds=Math.floor((diff%(1000*60))/1000);
+
+    d.textContent=days;
+    h.textContent=hours;
+    m.textContent=minutes;
+    s.textContent=seconds;
+}
+setInterval(updateCountdown,1000);
+updateCountdown();
+
+const envelope = document.getElementById("envelope");
+
+btn.addEventListener("click",()=>{
+    // if(!btn.classList.contains("active")) return;
+
+    overlay.classList.add("active");
+
+    setTimeout(()=>{
+        envelope.classList.add("open");
+    },300);
+
+    setTimeout(()=>{
+        typeLetter();
+    },1200);
+});
+
+
+let lineBreaks = -1;
+
+function typeLetter(){
+    if(typingIndex >= letterText.length) return;
+
+    const char = letterText.charAt(typingIndex);
+    letterEl.textContent += char;
+    typingIndex++;
+
+    if(char === "\n"){
+        lineBreaks++;
+        if(lineBreaks==4){lineBreaks=5;}
+        if(lineBreaks % 2 === 0){
+            setTimeout(typeLetter, 800);
+            return;
+        }
+    }
+
+    setTimeout(typeLetter, 40);
+}
+const wrapper = document.getElementById("letterWrapper");
+
+overlay.addEventListener("click", () => {
+    closeLetter();
+});
+
+wrapper.addEventListener("click", e => {
+    e.stopPropagation();
+});
+
+function closeLetter(){
+    overlay.classList.remove("active");
+    envelope.classList.remove("open");
+    letterEl.textContent="";
+    typingIndex=0;
+    lineBreaks=-1;
+}
+
+
+</script>
+
+</body>
+</html>
