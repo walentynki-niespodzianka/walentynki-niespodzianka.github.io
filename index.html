@@ -10,14 +10,21 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{
+    --x:0px;
+    --y:0px;
+    background:
+        radial-gradient(circle at calc(50% + var(--x)) calc(50% + var(--y)),
+        #fff6f6,
+        #fbeaea);
+    transition:background 0.1s;
     min-height:100vh;
-    font-family:'Montserrat',sans-serif;
-    background:linear-gradient(135deg,#fff6f6,#fbeaea);
     display:flex;
     justify-content:center;
     align-items:center;
-    overflow:hidden;
+    font-family:'Montserrat',sans-serif;
 }
+
+
 .container{
     text-align:center;
     padding:20px;
@@ -69,7 +76,9 @@ button.active{
     background:#d38f8f;
 }
 button.active:hover{transform:scale(1.05)}
-
+#openBtn{
+    margin-bottom: 10px;
+}
 .overlay{
     position:fixed;
     inset:0;
@@ -133,6 +142,7 @@ button.active:hover{transform:scale(1.05)}
     animation:openEnvelope 1s forwards;
 }
 .letter{
+    width:90%;
     background:#fffdf8;
     padding:30px;
     max-width:420px;
@@ -143,6 +153,15 @@ button.active:hover{transform:scale(1.05)}
     line-height:1.6;
     white-space:pre-line;
     font-size:1rem;
+
+    transform:translateY(120%);
+    opacity:0;
+    transition:transform 1.2s ease, opacity 0.8s ease;
+}
+
+.envelope.open .letter{
+    transform:translateY(-10%);
+    opacity:1;
 }
 
 @keyframes pulse{
@@ -159,6 +178,83 @@ button.active:hover{transform:scale(1.05)}
     .time span{font-size:1.4rem}
     .letter{font-size:0.95rem}
 }
+.heart{
+    position:fixed;
+    bottom:-20px;
+    font-size:16px;
+    color:#e7bcbc;
+    opacity:0.8;
+    animation:floatUp 3.5s ease forwards;
+    pointer-events:none;
+    z-index:20;
+}
+@keyframes floatUp{
+    0%{transform:translateY(0) scale(1);opacity:0}
+    10%{opacity:0.8}
+    100%{transform:translateY(-120vh) scale(1.4);opacity:0}
+}
+#unoPanel{
+    display:none; /* domyślnie ukryty */
+    position:fixed;
+    inset:0;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    background:#fff6f6;
+    padding:15px;
+    transition:.4s;
+    z-index:30;
+}
+#unoPanel.active{
+    display:flex; /* pokazany po kliknięciu */
+}
+
+
+.hand{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    flex-wrap:wrap;
+    margin:10px 0;
+}
+
+#discard{
+    margin:15px 0;
+    display:flex;
+    justify-content:center;
+}
+
+.card{
+    min-width:50px;
+    min-height:70px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    border-radius:8px;
+    font-weight:600;
+    cursor:pointer;
+    font-size:1rem;
+}
+
+.fly{
+  position:fixed;
+  transition:transform .4s ease, opacity .4s;
+  z-index:100;
+}
+
+
+@media(max-width:500px){
+    .card{min-width:40px; min-height:55px; font-size:0.9rem;}
+}
+
+.red{background:#e74c3c}
+.blue{background:#3498db}
+.green{background:#2ecc71}
+.yellow{background:#f1c40f;color:#000}
+.wild{background:#333}
+
+.hidden .card{background:#aaa;color:transparent}
+
 </style>
 </head>
 
@@ -175,16 +271,44 @@ button.active:hover{transform:scale(1.05)}
     </div>
 
     <button id="openBtn">Otwórz wiadomość</button>
+    <button id="niespodzianka">Niespodzianka</button>
+
 </div>
 
 <div class="overlay" id="overlay">
     <div class="envelope" id="envelope">
         <div class="flap"></div>
-        <div class="paper-wrapper">
+        <div class="paper-wrapper" id="letterWrapper">
             <div class="letter" id="letter"></div>
         </div>
     </div>
 </div>
+<div id="unoPanel">
+    <div id="turnInfo" style="margin-bottom:20px;"></div>
+
+    <!-- Karta aktualna -->
+    <div id="discard" style="margin-bottom:40px; display:flex; justify-content:center;"></div>
+
+    <!-- Przeciwnik -->
+    <div class="hand" id="hand1" style="margin-bottom:50px; transform:scale(0.7); opacity:0.7;"></div>
+
+    <!-- Przycisk dobierz -->
+    <button id="drawBtn" style="margin-bottom:15px;">Dobierz</button>
+
+    <!-- Aktualny gracz -->
+    <div class="hand" id="hand0" style="margin-bottom:30px; transform:scale(1);"></div>
+
+    <!-- Koło wyboru koloru -->
+    <div id="colorWheel" style="display:none; position:fixed; inset:0; justify-content:center; align-items:center; z-index:50;">
+      <div style="position:relative; width:250px; height:250px; border-radius:50%; background:#fff6f6; display:flex; justify-content:center; align-items:center;">
+        <button class="wheelColor" data-color="red" style="position:absolute; top:0; left:50%; transform:translateX(-50%); background:#e74c3c; width:50px; height:50px; border-radius:50%; border:none; cursor:pointer;">🔴</button>
+        <button class="wheelColor" data-color="blue" style="position:absolute; top:50%; right:0; transform:translateY(-50%); background:#3498db; width:50px; height:50px; border-radius:50%; border:none; cursor:pointer;">🔵</button>
+        <button class="wheelColor" data-color="green" style="position:absolute; bottom:0; left:50%; transform:translateX(-50%); background:#2ecc71; width:50px; height:50px; border-radius:50%; border:none; cursor:pointer;">🟢</button>
+        <button class="wheelColor" data-color="yellow" style="position:absolute; top:50%; left:0; transform:translateY(-50%); background:#f1c40f; width:50px; height:50px; border-radius:50%; border:none; cursor:pointer;">🟡</button>
+      </div>
+    </div>
+</div>
+
 
 <script>
 const eventDate = new Date("2026-02-14T12:00:00").getTime();
@@ -204,7 +328,7 @@ Zaglądając w głąb twojego serca,
 człowiek dostaje rumieńca.  
 
 Twoje włosy są jak jedwabiste futerko,  
-a uśmiech masz jak źródełko,  
+a uśmiech masz niczym źródełko,  
 z którego płynie myśl,  
 że dobrze z Tobą być.
 `;
@@ -216,12 +340,18 @@ function updateCountdown(){
     const diff=eventDate-now;
 
     if(diff<=0){
-        d.textContent=h.textContent=m.textContent=s.textContent=0;
-        btn.classList.add("active");
-        btn.disabled=false;
-        btn.style.cursor="pointer";
-        return;
-    }
+    d.textContent=h.textContent=m.textContent=s.textContent=0;
+
+    btn.classList.add("active");
+    btn.disabled=false;
+    btn.style.cursor="pointer";
+
+    niespodzianka.disabled = false;
+    niespodzianka.style.cursor = "pointer";
+    niespodzianka.style.opacity = 1;
+
+    return;
+}
 
     const days=Math.floor(diff/(1000*60*60*24));
     const hours=Math.floor((diff%(1000*60*60*24))/(1000*60*60));
@@ -246,54 +376,435 @@ btn.addEventListener("click",()=>{
     setTimeout(()=>{
         envelope.classList.add("open");
     },300);
+    
+    setTimeout(()=>{
+        letterEl.textContent = letterText;
+    },600);
+
 
     setTimeout(()=>{
-        typeLetter();
-    },1200);
+        spawnHearts();
+    },600);
 });
-
-
-let lineBreaks = -1;
-
-function typeLetter(){
-    if(typingIndex >= letterText.length) return;
-
-    const char = letterText.charAt(typingIndex);
-    letterEl.textContent += char;
-    typingIndex++;
-
-    if(char === "\n"){
-        lineBreaks++;
-        if(lineBreaks==4){lineBreaks=5;}
-        if(lineBreaks % 2 === 0){
-            setTimeout(typeLetter, 800);
-            return;
-        }
-    }
-
-    setTimeout(typeLetter, 40);
-}
 const wrapper = document.getElementById("letterWrapper");
-
-overlay.addEventListener("click", () => {
-    closeLetter();
-});
 
 wrapper.addEventListener("click", e => {
     e.stopPropagation();
 });
 
+overlay.addEventListener("click", closeLetter);
+
 function closeLetter(){
     overlay.classList.remove("active");
     envelope.classList.remove("open");
     letterEl.textContent="";
-    typingIndex=0;
-    lineBreaks=-1;
 }
 
+let heartsShown=false;
+
+function spawnHearts(){
+    if(heartsShown) return;
+    heartsShown=true;
+
+    for(let i=0;i<6;i++){
+        const heart=document.createElement("div");
+        heart.className="heart";
+        heart.textContent="❤";
+        heart.style.left=Math.random()*100+"vw";
+        heart.style.animationDelay=i*0.3+"s";
+        document.body.appendChild(heart);
+        setTimeout(()=>heart.remove(),4000);
+    }
+}
 
 </script>
 
+
+
+<script>
+    const unoPanel=document.getElementById("unoPanel");
+const niespodzianka=document.getElementById("niespodzianka");
+const handEls=[document.getElementById("hand0"),document.getElementById("hand1")];
+const discardEl=document.getElementById("discard");
+const drawBtn=document.getElementById("drawBtn");
+const turnInfo = document.getElementById("turnInfo");
+
+let currentPlayer = 0;
+let direction = 1;
+let currentColor = null;
+let currentValue = null;
+let gameActive = false;
+let countdownActive=false;
+let hasDrawnCard = false;
+let turnLocked = false;
+let pendingDraw = 0;
+
+
+let firstPlay = true;
+function updateHandPositions(){
+    const panel = unoPanel;
+    panel.appendChild(turnInfo);
+    const bottomPlayer = currentPlayer;
+    const topPlayer = 1 - currentPlayer;
+
+    if(firstPlay){
+        firstPlay = false;
+        
+        panel.appendChild(handEls[topPlayer]);
+        panel.appendChild(discardEl);
+        panel.appendChild(handEls[bottomPlayer]); 
+        panel.appendChild(drawBtn);
+
+        handEls[bottomPlayer].style.transform = "scale(1)";
+        handEls[bottomPlayer].style.opacity = "1";
+        handEls[topPlayer].style.transform = "scale(0.7)";
+        handEls[topPlayer].style.opacity = "0.7";
+    }else{
+        panel.appendChild(handEls[bottomPlayer]);
+        
+        panel.appendChild(discardEl);
+        panel.appendChild(handEls[topPlayer]); 
+        panel.appendChild(drawBtn);
+
+        handEls[topPlayer].style.transform = "scale(1)";
+        handEls[topPlayer].style.opacity = "1";
+        handEls[bottomPlayer].style.transform = "scale(0.7)";
+        handEls[bottomPlayer].style.opacity = "0.7";
+    }
+    
+}
+
+
+
+
+
+
+niespodzianka.addEventListener("click",()=>{
+    document.querySelector(".container").style.display="none";
+    unoPanel.classList.add("active");
+    startGame();
+
+    render();
+});
+niespodzianka.disabled = true;
+niespodzianka.style.cursor = "not-allowed";
+niespodzianka.style.opacity = 0.6;
+
+
+function hideHands(){
+    handEls.forEach(h=>h.classList.add("hidden"));
+}
+function showCurrentHand(){
+    handEls.forEach((h,i)=>{
+        h.classList.toggle("hidden", i!==currentPlayer);
+    });
+}
+
+let turnTimer;
+
+let hasPlayedCard = false;
+
+function startTurnCountdown(){
+    turnLocked = true;
+    lockUI(true);
+    hasPlayedCard = false;
+    hasDrawnCard = false;
+    let t=5;
+    countdownActive=true;
+    
+    showCurrentHand();
+    hideHands();
+    discardEl.textContent="Zmiana gracza za "+t;
+    
+    clearInterval(turnTimer);
+    turnTimer=setInterval(()=>{
+        t--;
+        discardEl.textContent="Zmiana gracza za "+t;
+        if(t===0){
+            clearInterval(turnTimer);
+            countdownActive=false;
+            turnLocked = false;
+            lockUI(false);
+            nextTurn();
+            showCurrentHand();
+            render();
+        }
+    },1000);
+}
+
+
+function drawAndPass(player){
+  if(player!==currentPlayer) return;
+  if(hasDrawnCard || hasPlayedCard || turnLocked) return;
+
+  hasDrawnCard = true;
+
+  if(pendingDraw > 0){
+    drawCard(player, pendingDraw);
+    pendingDraw = 0;
+  } else {
+    drawCard(player, 1);
+    const card = players[player].hand.at(-1);
+    if(canPlay(card)) return;
+  }
+
+  startTurnCountdown();
+}
+
+
+
+
+drawBtn.addEventListener("click",()=>{
+    drawAndPass(currentPlayer);
+    render();
+});
+
+function render(){
+    handEls.forEach((el,i)=>{
+        el.innerHTML="";
+        players[i].hand.forEach((c,idx)=>{
+            const card=document.createElement("div");
+            card.className=`card ${c.color}`;
+            card.textContent=c.value;
+            const playable = canPlay(c) && !turnLocked && i===currentPlayer;
+            card.style.opacity = playable ? 1 : 0.35;
+            card.style.pointerEvents = playable ? "auto" : "none";
+
+            card.onclick=()=>{ playCard(i, idx, card); render(); };
+            el.appendChild(card);
+        });
+    });
+
+    if(!countdownActive){
+        const top = discardPile.at(-1);
+        let text = top.value;
+
+        if(top.value === "+2" && pendingDraw > 0){
+          text = "+" + pendingDraw;
+        }
+
+        discardEl.innerHTML = `<div class="card ${top.color}">${text}</div>`;
+
+    }
+    checkUNO(currentPlayer);
+}
+function startGame(){
+    updateHandPositions();
+  createDeck();
+  shuffle();
+  updateTurnInfo();
+  players.forEach(p=>p.hand=[]);
+  for(let i=0;i<7;i++){
+    drawCard(0);
+    drawCard(1);
+  }
+
+  let start;
+  do{
+    start = deck.pop();
+  }while(start.value==="wild");
+  discardPile.push(start);
+  currentColor = start.color;
+  currentValue = start.value;
+  currentPlayer = 0;
+  direction = 1;
+  gameActive = true;
+
+  showCurrentHand();
+  render();
+}
+
+    const COLORS = ["red","blue","green","yellow"];
+const VALUES = ["0","1","2","3","4","5","6","7","8","9","skip","reverse","+2","wild"];
+
+let deck = [];
+let discardPile = [];
+let players = [
+  { hand: [], hidden: true },
+  { hand: [], hidden: true }
+];
+
+
+
+function createDeck(){
+  deck = [];
+  COLORS.forEach(c=>{
+    VALUES.forEach(v=>{
+      if(v !== "wild") deck.push({color:c,value:v});
+    });
+  });
+  for(let i=0;i<4;i++) deck.push({color:"wild",value:"wild"});
+}
+
+function shuffle(){
+  for(let i=deck.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [deck[i],deck[j]]=[deck[j],deck[i]];
+  }
+}
+
+function drawCard(player,count=1){
+  for(let i=0;i<count;i++){
+    if(deck.length===0) refillDeck();
+    players[player].hand.push(deck.pop());
+  }
+}
+
+function refillDeck(){
+  const top = discardPile.pop();
+  deck = discardPile;
+  discardPile = [top];
+  shuffle();
+}
+
+
+
+function canPlay(card){
+    if(pendingDraw > 0){
+    return card.value === "+2";
+  }
+  return card.color===currentColor ||
+         card.value===currentValue ||
+         card.color==="wild";
+}
+
+function playCard(player,index, cardEl){
+  if(turnLocked) return false;
+  if(!gameActive || player!==currentPlayer) return false;
+  if(hasPlayedCard) return false;
+
+  const card = players[player].hand[index];
+
+  if(pendingDraw > 0 && card.value !== "+2") return false;
+  if(!canPlay(card)) return false;
+
+  const rect = cardEl.getBoundingClientRect();
+  flyCard(rect, discardEl.getBoundingClientRect());
+
+  hasPlayedCard = true;
+  players[player].hand.splice(index,1);
+  discardPile.push(card);
+
+  currentValue = card.value;
+
+  if(card.color==="wild"){
+    const wheel = document.getElementById("colorWheel");
+    wheel.style.display="flex";
+
+    document.querySelectorAll(".wheelColor")
+      .forEach(btn => btn.replaceWith(btn.cloneNode(true)));
+
+    document.querySelectorAll(".wheelColor").forEach(btn=>{
+      btn.onclick = ()=>{
+        currentColor = btn.dataset.color;
+        wheel.style.display="none";
+        discardPile.at(-1).color = currentColor;
+        nextTurnCountdownOrEffect(card);
+        render();
+      }
+    });
+  } else {
+    currentColor = card.color;
+    nextTurnCountdownOrEffect(card);
+  }
+
+  render();
+  return true;
+}
+
+
+function nextTurnCountdownOrEffect(card){
+  checkWin(currentPlayer);
+
+  if(card.value==="reverse"){
+    direction *= -1;
+    hasPlayedCard = false;
+    hasDrawnCard = false;
+  } 
+  else if(card.value==="skip"){
+    hasPlayedCard = false;
+    hasDrawnCard = false;
+  } 
+  else if(card.value==="+2"){
+    pendingDraw += 2;
+    startTurnCountdown();
+  } 
+  else {
+    startTurnCountdown();
+  }
+}
+
+function nextTurn(){
+    updateHandPositions();
+  currentPlayer = nextPlayerIndex();
+  updateTurnInfo();
+}
+
+function nextPlayerIndex(){
+  return (currentPlayer + direction + players.length) % players.length;
+}
+
+function chooseColor(player){
+  return COLORS[Math.floor(Math.random()*COLORS.length)];
+}
+
+function toggleHide(player){
+  players[player].hidden = !players[player].hidden;
+}
+
+function checkWin(player){
+  if(players[player].hand.length===0){
+    gameActive = false;
+    endGame(player);
+  }
+}
+
+function endGame(winner){
+    unoPanel.innerHTML=`
+        <h1>Wygrywa ${winner===0?"Gracz pierwszy":"Gracz drugi"}</h1>
+    `;
+    unoPanel.innerHTML += `
+        <button onclick="location.reload()">Zagraj jeszcze raz</button>
+    `;
+}
+
+function lockUI(state){
+  document.querySelectorAll(
+    'button, .card'
+  ).forEach(el=>{
+    el.style.pointerEvents = state ? 'none' : 'auto';
+    el.style.opacity = state ? 0.5 : 1;
+  });
+}
+function updateTurnInfo(){
+  turnInfo.textContent =
+    currentPlayer === 0 ? "Tura pierwszego gracza" : "Tura drugiego gracza";
+}
+function checkUNO(player){
+  if(players[player].hand.length === 1){
+    turnInfo.textContent =
+        currentPlayer === 0 ? "Tura pierwszego gracza UNO" : "Tura drugiego gracza UNO";
+  }
+}
+function flyCard(from, to){
+  const el = document.createElement("div");
+  el.className = "card fly";
+  el.style.left = from.left + "px";
+  el.style.top = from.top + "px";
+  el.style.width = from.width + "px";
+  el.style.height = from.height + "px";
+  el.style.background = "#fff";
+
+  document.body.appendChild(el);
+
+  requestAnimationFrame(()=>{
+    el.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(0.7)`;
+    el.style.opacity = 0;
+  });
+
+  setTimeout(()=>el.remove(),400);
+}
+
+</script>
 </body>
 </html>
-
